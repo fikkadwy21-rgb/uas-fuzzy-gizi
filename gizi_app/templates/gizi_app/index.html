@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cek Status & Prioritas Gizi Anak Balita</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-4">
+            <h2 class="fw-bold text-primary mb-2">Sistem Cek Status & Prioritas Gizi Anak Balita</h2>
+            <p class="text-muted mb-3">
+                Masukkan ciri pengukuran fisik anak (<strong>Usia, Jenis Kelamin, Tinggi Badan, dan Berat Badan</strong>) untuk memeriksa kondisi tumbuh kembang anak serta saran penanganannya.
+            </p>
+            <div class="alert alert-info mb-0">
+                <strong>Panduan Singkat:</strong> Ketik <strong>Nama Anak</strong>, isi <strong>Usia (0-60 bulan)</strong>, pilih <strong>Jenis Kelamin</strong>, lalu masukkan hasil ukur <strong>Tinggi Badan (cm)</strong> dan <strong>Berat Badan (kg)</strong> sesuai buku KIA/Posyandu.
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white fw-bold">1. Masukkan Data Ciri Fisik Anak</div>
+                <div class="card-body">
+                    <form method="POST">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Nama Anak:</label>
+                            <input maxlength="50" type="text" name="nama_anak" class="form-control" value="{{ nama_anak }}" required>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-semibold">Usia Anak (Bulan):</label>
+                                <input type="number" step="1" min="0" max="60" name="usia_bulan" class="form-control" value="{{ usia_bulan }}" required>
+                                <div class="form-text">0 sampai 60 bulan</div>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold">Jenis Kelamin:</label>
+                                <select name="jenis_kelamin" class="form-select">
+                                    <option value="L" {% if jenis_kelamin == 'L' %}selected{% endif %}>Laki-laki</option>
+                                    <option value="P" {% if jenis_kelamin == 'P' %}selected{% endif %}>Perempuan</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-4">
+                            <div class="col-6">
+                                <label class="form-label fw-semibold">Tinggi Badan (cm):</label>
+                                <input type="number" step="0.1" min="40" max="130" name="tinggi_cm" class="form-control" value="{{ tinggi_cm }}" required>
+                                <div class="form-text">Contoh: 84.0 cm</div>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold">Berat Badan (kg):</label>
+                                <input type="number" step="0.1" min="1.5" max="35" name="berat_kg" class="form-control" value="{{ berat_kg }}" required>
+                                <div class="form-text">Contoh: 11.2 kg</div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">Cek Kondisi Gizi Anak</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white fw-bold">2. Hasil Pemeriksaan: {{ nama_anak }}</div>
+                <div class="card-body">
+                    <div class="row text-center g-2 mb-3">
+                        <div class="col-4">
+                            <div class="p-2 border rounded bg-light">
+                                <small class="text-muted d-block">Tinggi Anak vs Ideal</small>
+                                <strong>{{ tinggi_cm }} cm</strong>
+                                <small class="d-block text-muted">Standar: {{ hasil.antro.median_tb }} cm</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2 border rounded bg-light">
+                                <small class="text-muted d-block">Berat Anak vs Ideal</small>
+                                <strong>{{ berat_kg }} kg</strong>
+                                <small class="d-block text-muted">Standar: {{ hasil.antro.median_bb_u }} kg</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2 border rounded bg-primary text-white">
+                                <small class="d-block">Skor Risiko Fuzzy</small>
+                                <strong class="fs-5">{{ hasil.skor }} / 100</strong>
+                                <small class="d-block">Skala 0 - 100</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-{{ hasil.badge_class }} fw-bold">
+                        Status Anak: {{ hasil.status_judul }}
+                    </div>
+
+                    <h6 class="fw-bold mt-3">Saran Langkah Penanganan untuk Orang Tua / Kader:</h6>
+                    <ol class="mb-0">
+                        {% for saran in hasil.rekomendasi %}
+                        <li class="mb-1">{{ saran }}</li>
+                        {% endfor %}
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-header bg-white fw-bold">3. Visualisasi Teknis Logika Fuzzy Mamdani (Evaluasi IT)</div>
+        <div class="card-body text-center">
+            <img src="data:image/png;base64,{{ hasil.chart_output }}" class="img-fluid mb-3" alt="Grafik Defuzzifikasi">
+            
+        </div>
+    </div>
+
+    
+
+    <!-- REFERENSI NEGARA & KLASIFIKASI DATASET -->
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-header bg-white fw-bold">Referensi Negara & Klasifikasi (Dataset country-wise-average.csv)</div>
+        <div class="card-body">
+            <form method="POST" class="row g-3 align-items-end mb-3">
+                {% csrf_token %}
+                <input type="hidden" name="nama_anak" value="{{ nama_anak }}">
+                <input type="hidden" name="usia_bulan" value="{{ usia_bulan }}">
+                <input type="hidden" name="jenis_kelamin" value="{{ jenis_kelamin }}">
+                <input type="hidden" name="tinggi_cm" value="{{ tinggi_cm }}">
+                <input type="hidden" name="berat_kg" value="{{ berat_kg }}">
+                {% if posisi_ukur %}<input type="hidden" name="posisi_ukur" value="{{ posisi_ukur }}">{% endif %}
+
+                <div class="col-md-5">
+                    <label class="form-label fw-semibold">Filter Klasifikasi Pendapatan:</label>
+                    <select name="selected_income_class" class="form-select" onchange="this.form.submit()">
+                        <option value="" {% if selected_income_class == "" %}selected{% endif %}>Semua Klasifikasi</option>
+                        {% for opt in income_class_options %}
+                        <option value="{{ opt.value }}" {% if selected_income_class == opt.value %}selected{% endif %}>{{ opt.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-5">
+                    <label class="form-label fw-semibold">Pilih Negara:</label>
+                    <select name="selected_country" class="form-select">
+                        {% for c in country_options %}
+                        <option value="{{ c }}" {% if c == selected_country %}selected{% endif %}>{{ c }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-outline-primary w-100 fw-semibold">Tampilkan</button>
+                </div>
+            </form>
+
+            {% if country_detail %}
+            <div class="border rounded bg-light p-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0">{{ country_detail.country }}</h6>
+                    <span class="badge bg-secondary">{{ country_detail.income_label }}</span>
+                </div>
+                <div class="row text-center g-2">
+                    <div class="col-6 col-md-2">
+                        <div class="p-2 border rounded bg-white">
+                            <small class="text-muted d-block">Klasifikasi</small>
+                            <strong>{{ country_detail.income_class }}</strong>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="p-2 border rounded bg-white">
+                            <small class="text-muted d-block">Stunting</small>
+                            <strong>{{ country_detail.stunting }}</strong>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="p-2 border rounded bg-white">
+                            <small class="text-muted d-block">Wasting</small>
+                            <strong>{{ country_detail.wasting }}</strong>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="p-2 border rounded bg-white">
+                            <small class="text-muted d-block">Underweight</small>
+                            <strong>{{ country_detail.underweight }}</strong>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="p-2 border rounded bg-white">
+                            <small class="text-muted d-block">Severe Wasting</small>
+                            <strong>{{ country_detail.severe_wasting }}</strong>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <div class="p-2 border rounded bg-white">
+                            <small class="text-muted d-block">U5 Pop ('000s)</small>
+                            <strong>{{ country_detail.u5_pop }}</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const fields = document.querySelectorAll("input, select, textarea");
+    fields.forEach(function (el) {
+        el.addEventListener("invalid", function () {
+            el.setCustomValidity("");
+            if (el.validity.valueMissing) {
+                el.setCustomValidity("Kolom ini wajib diisi.");
+            } else if (el.validity.rangeOverflow) {
+                el.setCustomValidity("Nilai harus kurang dari atau sama dengan " + el.max + ".");
+            } else if (el.validity.rangeUnderflow) {
+                el.setCustomValidity("Nilai harus lebih dari atau sama dengan " + el.min + ".");
+            } else if (el.validity.badInput || el.validity.typeMismatch) {
+                el.setCustomValidity("Masukkan angka yang valid.");
+            } else if (el.validity.stepMismatch) {
+                el.setCustomValidity("Masukkan kelipatan nilai yang sesuai.");
+            }
+        });
+        el.addEventListener("input", function () {
+            el.setCustomValidity("");
+        });
+        el.addEventListener("change", function () {
+            el.setCustomValidity("");
+        });
+    });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+﻿django
+scikit-fuzzy
+numpy
+pandas
+matplotlib
+scipy
+networkx
